@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-background">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIPAS Kota Bandar Lampung - Smart Waste Management</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet">
+
+  <!-- Material Symbols Outlined -->
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <!-- Tailwind CSS v3 via CDN with Container Queries & Forms -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#006948",
+            "primary-container": "#00855d",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#f5fff7",
+            "primary-fixed": "#85f8c4",
+            "primary-fixed-dim": "#68dba9",
+            "on-primary-fixed": "#002114",
+            "on-primary-fixed-variant": "#005137",
+            "secondary": "#2b6954",
+            "secondary-container": "#adedd3",
+            "on-secondary": "#ffffff",
+            "on-secondary-container": "#306d58",
+            "secondary-fixed": "#b0f0d6",
+            "secondary-fixed-dim": "#95d3ba",
+            "on-secondary-fixed": "#002117",
+            "on-secondary-fixed-variant": "#0b513d",
+            "tertiary": "#006194",
+            "tertiary-container": "#007bb9",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-container": "#fdfcff",
+            "tertiary-fixed": "#cce5ff",
+            "tertiary-fixed-dim": "#93ccff",
+            "on-tertiary-fixed": "#001d31",
+            "on-tertiary-fixed-variant": "#004b73",
+            "error": "#ba1a1a",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-error-container": "#93000a",
+            "background": "#faf8ff",
+            "on-background": "#131b2e",
+            "surface": "#faf8ff",
+            "surface-bright": "#faf8ff",
+            "surface-dim": "#d2d9f4",
+            "surface-tint": "#006c4a",
+            "surface-variant": "#dae2fd",
+            "on-surface": "#131b2e",
+            "on-surface-variant": "#3d4a42",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "surface-container": "#eaedff",
+            "surface-container-high": "#e2e7ff",
+            "surface-container-highest": "#dae2fd",
+            "outline": "#6d7a72",
+            "outline-variant": "#bccac0",
+            "inverse-surface": "#283044",
+            "inverse-on-surface": "#eef0ff",
+            "inverse-primary": "#68dba9"
+          },
+          borderRadius: {
+            DEFAULT: "0.25rem",
+            lg: "0.5rem",
+            xl: "0.75rem",
+            full: "9999px"
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+
+    .material-symbols-outlined.fill-1 {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #bccac0;
+      border-radius: 4px;
+    }
+
+    #map-admin,
+    #map-citizen {
+      z-index: 10;
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 0.75rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+  </style>
+</head>
+
+<body
+  class="h-full flex flex-col font-sans text-on-surface bg-background antialiased selection:bg-secondary-fixed selection:text-on-secondary-fixed">
+
+  <!-- ============================================================================ -->
+  <!-- 1. HEADER UTAMA SIPAS KOTA BANDAR LAMPUNG -->
+  <!-- ============================================================================ -->
+  <header
+    class="sticky top-0 z-40 bg-surface-container-lowest border-b border-outline-variant shadow-sm backdrop-blur-md bg-opacity-95">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+
+        <!-- Brand & Badges Logo Resmi -->
+        <div class="flex items-center space-x-3 sm:space-x-4">
+          <!-- Logo Pemkot Bandar Lampung -->
+          <div
+            class="w-11 h-11 rounded-lg bg-surface-container-low border border-outline-variant/60 flex items-center justify-center p-1 shadow-sm overflow-hidden flex-shrink-0"
+            title="Pemerintah Kota Bandar Lampung">
+            <img src="assets/logo-pemkot.png" alt="Logo Pemkot Bandar Lampung" class="w-full h-full object-contain"
+              onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/4/4b/Lambang_Kota_Bandar_Lampung.png'">
+          </div>
+          <!-- Logo Universitas Teknokrat Indonesia -->
+          <div
+            class="w-11 h-11 rounded-lg bg-surface-container-low border border-outline-variant/60 flex items-center justify-center p-1 shadow-sm overflow-hidden flex-shrink-0"
+            title="Universitas Teknokrat Indonesia">
+            <img src="assets/logo-teknokrat.png" alt="Logo Universitas Teknokrat Indonesia"
+              class="w-full h-full object-contain"
+              onerror="this.src='https://teknokrat.ac.id/wp-content/uploads/2021/04/logo-uti.png'">
+          </div>
+
+          <div class="leading-tight">
+            <div class="flex items-center space-x-2">
+              <span class="font-display font-bold text-lg sm:text-xl text-primary tracking-tight">SIPAS</span>
+              <span
+                class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-fixed text-on-primary-fixed">Kota
+                Bandar Lampung</span>
+            </div>
+            <p class="text-xs text-on-surface-variant hidden sm:block">Sistem Informasi Pengelolaan Sampah Cerdas
+              Berbasis Web & Mobile</p>
+          </div>
+        </div>
+
+        <!-- Right Action Bar & Role Badge -->
+        <div class="flex items-center space-x-3">
+
+          <!-- Tombol Notifikasi In-App -->
+          <button onclick="toggleNotificationModal()"
+            class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors"
+            title="Notifikasi Sistem" aria-label="Notifikasi">
+            <span class="material-symbols-outlined text-[24px]">notifications</span>
+            <span id="notif-badge"
+              class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-error rounded-full ring-2 ring-surface-container-lowest animate-pulse"></span>
+          </button>
+
+          <!-- Status Indikator Server API -->
+          <div
+            class="hidden md:flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed/40 border border-outline-variant/60 text-xs font-medium text-secondary">
+            <span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+            <span>Rust Axum + PostGIS</span>
+          </div>
+
+          <!-- User Profile & Switcher Button -->
+          <div class="flex items-center space-x-2 pl-2 border-l border-outline-variant">
+            <div class="text-right hidden sm:block">
+              <div id="user-display-name" class="text-xs font-bold text-on-surface">Andi Pratama</div>
+              <div id="user-display-role" class="text-[11px] text-primary font-semibold">Masyarakat</div>
+            </div>
+            <button onclick="openUserModal()"
+              class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-sm shadow-sm hover:bg-primary-container transition-transform active:scale-95"
+              title="Profil Pengguna">
+              <span id="user-avatar-initial">A</span>
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ============================================================================ -->
+    <!-- 2. ROLE SWITCHER BAR (4 PERAN RESMI PRD) -->
+    <!-- ============================================================================ -->
+    <div class="bg-surface-container-low border-t border-outline-variant/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between py-1.5 overflow-x-auto custom-scroll">
+          <div class="flex items-center space-x-1 sm:space-x-2 min-w-max">
+            <span class="text-xs font-semibold text-on-surface-variant mr-1 flex items-center">
+              <span class="material-symbols-outlined text-[16px] mr-1">switch_account</span> Peran:
+            </span>
+
+            <!-- Tab 1: Masyarakat -->
+            <button onclick="switchRole('citizen')" id="tab-citizen"
+              class="role-tab px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 bg-surface-container-lowest text-primary shadow-sm border border-outline-variant/60">
+              <span class="material-symbols-outlined text-[18px]">person</span>
+              <span>Masyarakat</span>
+            </button>
+
+            <!-- Tab 2: Petugas Kebersihan -->
+            <button onclick="switchRole('officer')" id="tab-officer"
+              class="role-tab px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center space-x-1.5 text-on-surface-variant hover:bg-surface-container">
+              <span class="material-symbols-outlined text-[18px]">cleaning_services</span>
+              <span>Petugas Lapangan</span>
+            </button>
+
+            <!-- Tab 3: Admin DLH Pemda -->
+            <button onclick="switchRole('admin')" id="tab-admin"
+              class="role-tab px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center space-x-1.5 text-on-surface-variant hover:bg-surface-container">
+              <span class="material-symbols-outlined text-[18px]">admin_panel_settings</span>
+              <span>Admin DLH Pemda</span>
+            </button>
+
+            <!-- Tab 4: Pimpinan KPI (Read Only) -->
+            <button onclick="switchRole('executive')" id="tab-executive"
+              class="role-tab px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center space-x-1.5 text-on-surface-variant hover:bg-surface-container">
+              <span class="material-symbols-outlined text-[18px]">analytics</span>
+              <span>Pimpinan KPI</span>
+              <span class="text-[10px] px-1 py-0.2 rounded bg-tertiary-fixed text-on-tertiary-fixed">Read-Only</span>
+            </button>
+          </div>
+
+          <!-- Quick Action Button depending on role -->
+          <div class="hidden md:block pl-4">
+            <button onclick="openCreateReportModal()" id="btn-quick-report"
+              class="inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-bold bg-primary text-on-primary hover:bg-primary-container shadow-sm transition-all active:scale-95">
+              <span class="material-symbols-outlined text-[16px] mr-1">add_photo_alternate</span>
+              <span>Buat Laporan Baru</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================================ -->
+  <!-- MAIN CONTENT CONTAINER -->
+  <!-- ============================================================================ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 lg:p-8 space-y-6">
+
+    <!-- ======================================================================== -->
+    <!-- VIEW 1: MASYARAKAT (CITIZEN VIEW) -->
+    <!-- ======================================================================== -->
+    <div id="view-citizen" class="space-y-6">
+
+      <!-- Banner Sambutan & Aksi Cepat -->
+      <div
+        class="bg-gradient-to-r from-primary to-primary-container rounded-2xl p-6 text-on-primary shadow-md relative overflow-hidden">
+        <div class="relative z-10 max-w-2xl">
+          <span
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/20 text-white mb-3 backdrop-blur-sm">
+            <span class="material-symbols-outlined text-[16px] mr-1">eco</span> Gerakan Bandar Lampung Bersih & Asri
+            2026
+          </span>
+          <h1 class="font-display text-2xl md:text-3xl font-bold tracking-tight mb-2">Laporkan Tumpukan Sampah di
+            Lingkungan Anda</h1>
+          <p class="text-on-primary/90 text-sm md:text-base mb-5 leading-relaxed">Kirimkan aduan foto dan koordinat GPS
+            secara langsung. Laporan Anda langsung diteruskan ke petugas Dinas Lingkungan Hidup Kota Bandar Lampung.</p>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="openCreateReportModal()"
+              class="inline-flex items-center px-4 py-2.5 rounded-xl font-display font-bold text-sm bg-surface-container-lowest text-primary shadow-md hover:bg-surface-container-low transition-all active:scale-95">
+              <span class="material-symbols-outlined text-[20px] mr-1.5 text-primary">add_a_photo</span>
+              Buat Pengaduan Sekarang
+            </button>
+            <a href="#section-schedule"
+              class="inline-flex items-center px-4 py-2.5 rounded-xl font-display font-semibold text-sm bg-primary-fixed/20 text-white border border-white/30 hover:bg-white/10 transition-all">
+              <span class="material-symbols-outlined text-[20px] mr-1.5">calendar_month</span>
+              Jadwal Truk Sampah
+            </a>
+          </div>
+        </div>
+        <div class="absolute -right-8 -bottom-10 opacity-15 pointer-events-none">
+          <span class="material-symbols-outlined text-[260px]">delete_sweep</span>
+        </div>
+      </div>
+
+      <!-- Grid 12 Kolom: Laporan Saya (8) & Info / Bank Sampah (4) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Kolom Kiri: Riwayat Aduan Saya dengan Stepper Visual -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+            <div class="flex items-center justify-between pb-3 border-b border-outline-variant mb-4">
+              <div class="flex items-center space-x-2">
+                <span class="material-symbols-outlined text-primary text-[24px]">history_edu</span>
+                <h2 class="font-display font-bold text-title-md text-on-surface">Riwayat Pengaduan Saya</h2>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="text-xs text-on-surface-variant" id="citizen-report-count">Menampilkan 3 laporan
+                  aktif</span>
+                <button onclick="switchRole('admin'); showToast('Membuka Peta Spasial Geografis Kota...', 'info');"
+                  class="inline-flex items-center px-2.5 py-1 rounded-lg border border-primary/40 bg-primary-fixed/20 text-xs font-semibold text-primary hover:bg-primary-fixed/40 transition-colors">
+                  <span class="material-symbols-outlined text-[15px] mr-1">map</span> Peta Spasial
+                </button>
+              </div>
+            </div>
+
+            <!-- List of Citizen Reports -->
+            <div id="citizen-reports-list" class="space-y-4">
+              <!-- Rendered via JavaScript -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Jadwal Ritase & Bank Sampah -->
+        <div class="lg:col-span-4 space-y-6">
+
+          <!-- Widget Jadwal Pengangkutan Wilayah -->
+          <div id="section-schedule"
+            class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+            <div class="flex items-center justify-between pb-3 border-b border-outline-variant mb-4">
+              <div class="flex items-center space-x-2">
+                <span class="material-symbols-outlined text-primary text-[22px]">local_shipping</span>
+                <h3 class="font-display font-bold text-sm text-on-surface">Jadwal Pengangkutan</h3>
+              </div>
+              <span class="text-[11px] font-semibold text-primary">Hari Ini</span>
+            </div>
+
+            <div id="schedules-mini-list" class="space-y-3">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Widget Bank Sampah & Daur Ulang -->
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+            <div class="flex items-center justify-between pb-3 border-b border-outline-variant mb-4">
+              <div class="flex items-center space-x-2">
+                <span class="material-symbols-outlined text-tertiary text-[22px]">recycling</span>
+                <h3 class="font-display font-bold text-sm text-on-surface">Direktori Bank Sampah</h3>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-semibold">Tukar
+                Uang</span>
+            </div>
+
+            <div id="waste-banks-mini-list" class="space-y-3">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ======================================================================== -->
+    <!-- VIEW 2: PETUGAS KEBERSIHAN LAPANGAN (OFFICER MOBILE-OPTIMIZED VIEW) -->
+    <!-- ======================================================================== -->
+    <div id="view-officer" class="hidden space-y-6">
+
+      <!-- Header Profil Petugas -->
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center space-x-3">
+            <div
+              class="w-12 h-12 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-[28px]">front_loader</span>
+            </div>
+            <div>
+              <div class="flex items-center space-x-2">
+                <h2 class="font-display font-bold text-base text-on-surface" id="officer-name-header">Budi Santoso</h2>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-bold">Armada:
+                  Dump Truck 04</span>
+              </div>
+              <p class="text-xs text-on-surface-variant">Wilayah Operasional: <span
+                  class="font-semibold text-primary">Kec. Way Halim & Kedaton</span></p>
+            </div>
+          </div>
+
+          <div class="flex items-center space-x-2">
+            <span class="text-xs text-on-surface-variant">Filter Status Tugas:</span>
+            <select id="filter-officer-status" onchange="renderOfficerTasks()"
+              class="h-9 px-3 rounded-lg border border-outline-variant text-xs bg-surface-container-low font-medium focus:ring-1 focus:ring-primary">
+              <option value="Semua">Semua Tugas</option>
+              <option value="Ditugaskan">Ditugaskan (Baru)</option>
+              <option value="Dalam Proses">Dalam Proses</option>
+              <option value="Selesai">Selesai</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Container Tugas Lapangan (Simulasi Mobile 480px / Desktop) -->
+      <div class="max-w-2xl mx-auto space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-sm text-on-surface flex items-center">
+            <span class="material-symbols-outlined text-primary text-[20px] mr-1.5">assignment</span>
+            Daftar Tugas Pengangkutan Sampah Lapangan
+          </h3>
+          <span class="text-xs text-on-surface-variant" id="officer-tasks-count">3 Penugasan Terdaftar</span>
+        </div>
+
+        <div id="officer-tasks-list" class="space-y-4">
+          <!-- Rendered via JavaScript -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ======================================================================== -->
+    <!-- VIEW 3: ADMIN DLH PEMERINTAH DAERAH (DISPATCH & VERIFICATION) -->
+    <!-- ======================================================================== -->
+    <div id="view-admin" class="hidden space-y-6">
+
+      <!-- Top Operational Metrics Bar -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
+          <div class="flex items-center justify-between text-on-surface-variant mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider">Menunggu Verifikasi</span>
+            <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">pending_actions</span>
+            </div>
+          </div>
+          <div class="font-display text-2xl font-bold text-amber-700" id="stat-pending">1</div>
+          <div class="text-[11px] text-on-surface-variant mt-1">Perlu tindakan verifikasi cepat</div>
+        </div>
+
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
+          <div class="flex items-center justify-between text-on-surface-variant mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider">Sedang Ditangani</span>
+            <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">sync</span>
+            </div>
+          </div>
+          <div class="font-display text-2xl font-bold text-blue-800" id="stat-in-progress">2</div>
+          <div class="text-[11px] text-on-surface-variant mt-1">Petugas di lapangan</div>
+        </div>
+
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
+          <div class="flex items-center justify-between text-on-surface-variant mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider">Tuntas / Selesai</span>
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">verified</span>
+            </div>
+          </div>
+          <div class="font-display text-2xl font-bold text-emerald-800" id="stat-completed">1</div>
+          <div class="text-[11px] text-on-surface-variant mt-1">Terangkut ke TPA Bakung</div>
+        </div>
+
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
+          <div class="flex items-center justify-between text-on-surface-variant mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider">Total Laporan Masuk</span>
+            <div class="w-8 h-8 rounded-lg bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">inventory_2</span>
+            </div>
+          </div>
+          <div class="font-display text-2xl font-bold text-primary" id="stat-total">6</div>
+          <div class="text-[11px] text-on-surface-variant mt-1">Database PostgreSQL PostGIS</div>
+        </div>
+
+      </div>
+
+      <!-- Peta Spasial PostGIS Sebaran Laporan Sampah Kota Bandar Lampung -->
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+        <div
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant mb-4">
+          <div class="flex items-center space-x-2">
+            <span class="material-symbols-outlined text-primary text-[24px]">map</span>
+            <div>
+              <h3 class="font-display font-bold text-title-md text-on-surface">Peta Spasial PostGIS Sebaran Laporan
+                Sampah</h3>
+              <p class="text-xs text-on-surface-variant">Koordinat geografis WGS84 (SRID 4326) Kota Bandar Lampung</p>
+            </div>
+          </div>
+          <div class="flex items-center space-x-2">
+            <span
+              class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-surface-container text-on-surface border border-outline-variant">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span> PostGIS Engine Active
+            </span>
+          </div>
+        </div>
+
+        <!-- Canvas Peta Leaflet -->
+        <div id="map-admin" class="w-full h-80 md:h-96 rounded-xl border border-outline-variant shadow-inner"></div>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between text-xs text-on-surface-variant gap-2 pt-2">
+          <div class="flex items-center space-x-4">
+            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-amber-500 mr-1.5"></span> Menunggu
+              Verifikasi</span>
+            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-blue-500 mr-1.5"></span> Diterima /
+              Ditugaskan</span>
+            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-emerald-600 mr-1.5"></span> Selesai
+              Tuntas</span>
+            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-red-500 mr-1.5"></span> Ditolak</span>
+          </div>
+          <span class="font-mono text-[11px]">Batas Layanan: 20 Kecamatan Kota Bandar Lampung</span>
+        </div>
+      </div>
+
+      <!-- Tabel Verifikasi & Penugasan Laporan (FR-07, FR-08) -->
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+        <div
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant mb-4">
+          <div class="flex items-center space-x-2">
+            <span class="material-symbols-outlined text-primary text-[24px]">table_chart</span>
+            <h3 class="font-display font-bold text-title-md text-on-surface">Manajemen Verifikasi & Penugasan Aduan</h3>
+          </div>
+          <div class="flex items-center space-x-2">
+            <button onclick="exportReportsCSV()"
+              class="inline-flex items-center px-3 py-1.5 rounded-lg border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors">
+              <span class="material-symbols-outlined text-[16px] mr-1">download</span>
+              Ekspor CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Table Responsive -->
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr
+                class="bg-surface-container-low text-on-surface-variant font-bold uppercase tracking-wider border-b border-outline-variant">
+                <th class="p-3">Tiket & Waktu</th>
+                <th class="p-3">Pelapor & Lokasi</th>
+                <th class="p-3">Kategori</th>
+                <th class="p-3">Deskripsi</th>
+                <th class="p-3">Status</th>
+                <th class="p-3 text-right">Aksi Verifikasi</th>
+              </tr>
+            </thead>
+            <tbody id="admin-reports-table-body" class="divide-y divide-outline-variant/60">
+              <!-- Rendered via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ======================================================================== -->
+    <!-- VIEW 4: PIMPINAN KPI (EXECUTIVE DASHBOARD - STRICT READ-ONLY) -->
+    <!-- ======================================================================== -->
+    <div id="view-executive" class="hidden space-y-6">
+
+      <!-- Header Banner Mode Baca Murni (FR-14) -->
+      <div
+        class="bg-surface-container-high border border-outline-variant rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-lg bg-tertiary text-on-tertiary flex items-center justify-center font-bold">
+            <span class="material-symbols-outlined text-[22px]">insights</span>
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <h2 class="font-display font-bold text-base text-on-surface">Dashboard Eksekutif Kepala Dinas & Pimpinan
+                Daerah</h2>
+              <span
+                class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-200 text-amber-900 border border-amber-300">
+                Mode Baca Murni / Read-Only (FR-14)
+              </span>
+            </div>
+            <p class="text-xs text-on-surface-variant">Laporan Kinerja Pengelolaan Sampah Terpadu Periode Berjalan 2026
+            </p>
+          </div>
+        </div>
+
+        <button onclick="downloadExecutiveReport()"
+          class="inline-flex items-center px-3.5 py-2 rounded-lg bg-primary text-on-primary font-display font-bold text-xs shadow-sm hover:bg-primary-container transition-all">
+          <span class="material-symbols-outlined text-[18px] mr-1.5">picture_as_pdf</span>
+          Unduh Laporan Evaluasi
+        </button>
+      </div>
+
+      <!-- Kartu KPI Utama PRD (Angka Konsisten Bagian 7 SKILL.md) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- Total Aduan Masuk -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+          <div class="flex items-center justify-between text-on-surface-variant mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider">Total Laporan Masuk</span>
+            <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">assignment</span>
+            </div>
+          </div>
+          <div class="font-display text-3xl font-bold text-on-surface">1,428</div>
+          <div
+            class="flex items-center text-xs text-emerald-700 font-semibold mt-2 pt-2 border-t border-outline-variant/60">
+            <span class="material-symbols-outlined text-[16px] mr-1">trending_up</span>
+            <span>+12.4% vs bulan sebelumnya</span>
+          </div>
+        </div>
+
+        <!-- Tingkat Penyelesaian -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+          <div class="flex items-center justify-between text-on-surface-variant mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider">Tingkat Penyelesaian</span>
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">task_alt</span>
+            </div>
+          </div>
+          <div class="font-display text-3xl font-bold text-emerald-700">94.8%</div>
+          <div
+            class="flex items-center text-xs text-emerald-700 font-semibold mt-2 pt-2 border-t border-outline-variant/60">
+            <span class="material-symbols-outlined text-[16px] mr-1">check_circle</span>
+            <span>Memenuhi target SLA Pemkot</span>
+          </div>
+        </div>
+
+        <!-- Median Waktu Verifikasi -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+          <div class="flex items-center justify-between text-on-surface-variant mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider">Median Verifikasi</span>
+            <div class="w-8 h-8 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">timer</span>
+            </div>
+          </div>
+          <div class="font-display text-3xl font-bold text-tertiary">24 Menit</div>
+          <div
+            class="flex items-center text-xs text-tertiary font-semibold mt-2 pt-2 border-t border-outline-variant/60">
+            <span class="material-symbols-outlined text-[16px] mr-1">speed</span>
+            <span>Kecepatan respons DLH</span>
+          </div>
+        </div>
+
+        <!-- Total Volume Terangkut -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+          <div class="flex items-center justify-between text-on-surface-variant mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider">Volume Terangkut</span>
+            <div class="w-8 h-8 rounded-lg bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">scale</span>
+            </div>
+          </div>
+          <div class="font-display text-3xl font-bold text-primary">342.8 Ton</div>
+          <div
+            class="flex items-center text-xs text-on-surface-variant font-medium mt-2 pt-2 border-t border-outline-variant/60">
+            <span class="material-symbols-outlined text-[16px] mr-1">delete_sweep</span>
+            <span>Total sampah ke TPA Bakung</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Visualisasi Diagram Komposisi & Analitik Kecamatan -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Donut Chart Komposisi Jenis Sampah (SVG) -->
+        <div
+          class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between pb-3 border-b border-outline-variant mb-4">
+              <h3 class="font-display font-bold text-sm text-on-surface flex items-center">
+                <span class="material-symbols-outlined text-primary text-[20px] mr-1.5">pie_chart</span>
+                Komposisi Jenis Sampah Kota
+              </h3>
+              <span class="text-xs text-on-surface-variant">Tahun 2026</span>
+            </div>
+
+            <!-- SVG Donut Chart -->
+            <div class="flex items-center justify-center py-4">
+              <div class="relative w-48 h-48">
+                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                  <!-- Lingkaran Latar Belakang -->
+                  <path class="text-surface-container" stroke-width="4.5" stroke="currentColor" fill="none"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <!-- Segmen 1: Organik 42% (#006948) -->
+                  <path stroke="#006948" stroke-width="4.5" stroke-dasharray="42, 100" stroke-linecap="round"
+                    fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <!-- Segmen 2: Plastik / Anorganik 35% (#007bb9) -->
+                  <path stroke="#007bb9" stroke-width="4.5" stroke-dasharray="35, 100" stroke-dashoffset="-42"
+                    stroke-linecap="round" fill="none"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <!-- Segmen 3: Puing & Bongkaran 15% (#2b6954) -->
+                  <path stroke="#2b6954" stroke-width="4.5" stroke-dasharray="15, 100" stroke-dashoffset="-77"
+                    stroke-linecap="round" fill="none"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <!-- Segmen 4: B3 Medis 8% (#ba1a1a) -->
+                  <path stroke="#ba1a1a" stroke-width="4.5" stroke-dasharray="8, 100" stroke-dashoffset="-92"
+                    stroke-linecap="round" fill="none"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span class="font-display font-bold text-xl text-primary">100%</span>
+                  <span class="text-[10px] text-on-surface-variant font-medium">Material Terdata</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="grid grid-cols-2 gap-2 text-xs pt-2">
+              <div class="flex items-center space-x-2">
+                <span class="w-3 h-3 rounded-full bg-[#006948]"></span>
+                <span class="text-on-surface">Organik (42%)</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="w-3 h-3 rounded-full bg-[#007bb9]"></span>
+                <span class="text-on-surface">Anorganik/Plastik (35%)</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="w-3 h-3 rounded-full bg-[#2b6954]"></span>
+                <span class="text-on-surface">Puing Konstruksi (15%)</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="w-3 h-3 rounded-full bg-[#ba1a1a]"></span>
+                <span class="text-on-surface">B3 & Medis (8%)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-outline-variant/60 text-[11px] text-on-surface-variant">
+            Data terverifikasi melalui timbangan jembatan TPA Bakung & Bank Sampah.
+          </div>
+        </div>
+
+        <!-- Sebaran Aduan & Kinerja per Kecamatan -->
+        <div class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+          <div class="flex items-center justify-between pb-3 border-b border-outline-variant mb-4">
+            <h3 class="font-display font-bold text-sm text-on-surface flex items-center">
+              <span class="material-symbols-outlined text-primary text-[20px] mr-1.5">bar_chart</span>
+              Sebaran Aduan & Penanganan per Kecamatan Prioritas
+            </h3>
+            <span class="text-xs text-on-surface-variant">Tingkat Ketuntasan</span>
+          </div>
+
+          <div class="space-y-4">
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-on-surface">1. Kec. Way Halim</span>
+                <span class="font-mono text-primary font-bold">342 Aduan (96% Selesai)</span>
+              </div>
+              <div class="w-full bg-surface-container h-3 rounded-full overflow-hidden">
+                <div class="bg-primary h-full rounded-full" style="width: 96%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-on-surface">2. Kec. Kedaton</span>
+                <span class="font-mono text-primary font-bold">288 Aduan (93% Selesai)</span>
+              </div>
+              <div class="w-full bg-surface-container h-3 rounded-full overflow-hidden">
+                <div class="bg-primary h-full rounded-full" style="width: 93%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-on-surface">3. Kec. Sukarame</span>
+                <span class="font-mono text-primary font-bold">254 Aduan (95% Selesai)</span>
+              </div>
+              <div class="w-full bg-surface-container h-3 rounded-full overflow-hidden">
+                <div class="bg-primary h-full rounded-full" style="width: 95%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-on-surface">4. Kec. Tanjung Karang Pusat</span>
+                <span class="font-mono text-primary font-bold">210 Aduan (92% Selesai)</span>
+              </div>
+              <div class="w-full bg-surface-container h-3 rounded-full overflow-hidden">
+                <div class="bg-primary h-full rounded-full" style="width: 92%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-on-surface">5. Kec. Teluk Betung Selatan</span>
+                <span class="font-mono text-primary font-bold">186 Aduan (91% Selesai)</span>
+              </div>
+              <div class="w-full bg-surface-container h-3 rounded-full overflow-hidden">
+                <div class="bg-primary h-full rounded-full" style="width: 91%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-on-surface">6. Kec. Rajabasa & Kemiling</span>
+                <span class="font-mono text-primary font-bold">148 Aduan (97% Selesai)</span>
+              </div>
+              <div class="w-full bg-surface-container h-3 rounded-full overflow-hidden">
+                <div class="bg-primary h-full rounded-full" style="width: 97%"></div>
+              </div>
+            </div>
+
+          </div>
+
+          <div
+            class="mt-5 p-3 rounded-lg bg-surface-container-low border border-outline-variant/60 flex items-center justify-between text-xs">
+            <span class="text-on-surface-variant">Rekomendasi Kebijakan: Penambahan ritase motor sampah Tossa di Way
+              Halim & Kedaton.</span>
+            <span class="font-bold text-primary">Status: Optimal</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ============================================================================ -->
+  <!-- 3. FOOTER WAJIB (SESUAI PRD & SKILL.MD BAGIAN 6 - TIDAK BOLEH BERUBAH) -->
+  <!-- ============================================================================ -->
+  <footer class="mt-auto bg-surface-container-lowest border-t border-outline-variant py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4 pb-4 border-b border-outline-variant/60">
+        <!-- Logo & Title Footer -->
+        <div class="flex items-center space-x-3">
+          <div class="w-8 h-8 rounded bg-surface-container-low border border-outline-variant/60 p-0.5">
+            <img src="assets/logo-pemkot.png" alt="Pemkot Bandar Lampung" class="w-full h-full object-contain">
+          </div>
+          <div class="w-8 h-8 rounded bg-surface-container-low border border-outline-variant/60 p-0.5">
+            <img src="assets/logo-teknokrat.png" alt="Universitas Teknokrat Indonesia"
+              class="w-full h-full object-contain">
+          </div>
+          <div>
+            <h4 class="font-display font-bold text-sm text-primary">SIPAS Kota Bandar Lampung</h4>
+            <p class="text-xs text-on-surface-variant">Sistem Informasi Pengelolaan Sampah Cerdas Berbasis Web dan
+              Mobile</p>
+          </div>
+        </div>
+
+        <!-- Links Resmi -->
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+          <a href="https://bandarlampungkota.go.id" target="_blank" rel="noopener noreferrer"
+            class="text-on-surface-variant hover:text-primary transition-colors flex items-center">
+            <span class="material-symbols-outlined text-[15px] mr-1">public</span> Portal Resmi Pemkot Bandar Lampung
+          </a>
+          <a href="https://teknokrat.ac.id" target="_blank" rel="noopener noreferrer"
+            class="text-on-surface-variant hover:text-primary transition-colors flex items-center">
+            <span class="material-symbols-outlined text-[15px] mr-1">school</span> Universitas Teknokrat Indonesia
+          </a>
+          <a href="#"
+            onclick="alert('Kebijakan Privasi: Seluruh data koordinat GPS dan foto laporan dienkripsi dan digunakan untuk penugasan penanganan kebersihan lingkungan Kota Bandar Lampung.'); return false;"
+            class="text-on-surface-variant hover:text-primary transition-colors">Kebijakan Privasi</a>
+          <a href="#"
+            onclick="alert('Layanan Pengaduan Call Center DLH Kota Bandar Lampung: 112 / (0721) 481123'); return false;"
+            class="text-on-surface-variant hover:text-primary transition-colors">Kontak Pengaduan</a>
+        </div>
+      </div>
+
+      <!-- Teks Hak Cipta Wajib Persis -->
+      <div
+        class="pt-4 flex flex-col sm:flex-row items-center justify-between text-xs text-on-surface-variant gap-2 text-center sm:text-left">
+        <div class="font-medium text-on-surface">
+          Copyright©2026 by Nama Novi Rahmadanti dan Dr. Erliyan Redy Susanto, M.Kom
+        </div>
+        <div class="text-[11px] text-on-surface-variant">
+          Teknologi: Rust Axum High-Performance Backend • PostgreSQL + PostGIS Spatial Engine • Smart City Initiative
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- ============================================================================ -->
+  <!-- MODAL: BUAT PENGADUAN BARU (MASYARAKAT) -->
+  <!-- ============================================================================ -->
+  <div id="modal-create-report"
+    class="fixed inset-0 bg-inverse-surface/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div
+      class="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-4">
+
+      <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+        <div class="flex items-center space-x-2">
+          <span class="material-symbols-outlined text-primary text-[24px]">add_a_photo</span>
+          <h3 class="font-display font-bold text-title-md text-on-surface">Kirim Pengaduan Sampah Baru</h3>
+        </div>
+        <button onclick="closeModal('modal-create-report')"
+          class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <form id="form-create-report" onsubmit="handleCreateReport(event)" class="space-y-4">
+
+        <!-- Pilihan Kategori Sampah (Radio-Cards) -->
+        <div>
+          <label class="block text-xs font-bold text-on-surface mb-2">Pilih Kategori Sampah</label>
+          <div class="grid grid-cols-2 gap-2">
+
+            <label
+              class="flex items-center p-2.5 rounded-xl border border-outline-variant cursor-pointer hover:bg-secondary-fixed/10 has-[:checked]:border-primary has-[:checked]:bg-secondary-fixed/20 transition-all">
+              <input type="radio" name="report_category" value="1" checked class="text-primary focus:ring-primary mr-2">
+              <div>
+                <div class="text-xs font-bold text-on-surface flex items-center">
+                  <span class="material-symbols-outlined text-emerald-700 text-[16px] mr-1">compost</span> Organik
+                </div>
+                <div class="text-[10px] text-on-surface-variant">Sisa pasar, makanan, dedaunan</div>
+              </div>
+            </label>
+
+            <label
+              class="flex items-center p-2.5 rounded-xl border border-outline-variant cursor-pointer hover:bg-secondary-fixed/10 has-[:checked]:border-primary has-[:checked]:bg-secondary-fixed/20 transition-all">
+              <input type="radio" name="report_category" value="2" class="text-primary focus:ring-primary mr-2">
+              <div>
+                <div class="text-xs font-bold text-on-surface flex items-center">
+                  <span class="material-symbols-outlined text-blue-700 text-[16px] mr-1">recycling</span> Anorganik
+                </div>
+                <div class="text-[10px] text-on-surface-variant">Botol plastik, kardus, kaleng</div>
+              </div>
+            </label>
+
+            <label
+              class="flex items-center p-2.5 rounded-xl border border-outline-variant cursor-pointer hover:bg-secondary-fixed/10 has-[:checked]:border-primary has-[:checked]:bg-secondary-fixed/20 transition-all">
+              <input type="radio" name="report_category" value="3" class="text-primary focus:ring-primary mr-2">
+              <div>
+                <div class="text-xs font-bold text-on-surface flex items-center">
+                  <span class="material-symbols-outlined text-red-700 text-[16px] mr-1">warning</span> B3 / Medis
+                </div>
+                <div class="text-[10px] text-on-surface-variant">Baterai, jarum suntik, kimia</div>
+              </div>
+            </label>
+
+            <label
+              class="flex items-center p-2.5 rounded-xl border border-outline-variant cursor-pointer hover:bg-secondary-fixed/10 has-[:checked]:border-primary has-[:checked]:bg-secondary-fixed/20 transition-all">
+              <input type="radio" name="report_category" value="4" class="text-primary focus:ring-primary mr-2">
+              <div>
+                <div class="text-xs font-bold text-on-surface flex items-center">
+                  <span class="material-symbols-outlined text-amber-700 text-[16px] mr-1">construction</span> Puing
+                  Bangunan
+                </div>
+                <div class="text-[10px] text-on-surface-variant">Puing renovasi, kayu besar</div>
+              </div>
+            </label>
+
+          </div>
+        </div>
+
+        <!-- Wilayah Kecamatan -->
+        <div>
+          <label class="block text-xs font-semibold text-on-surface mb-1">Kecamatan Lokasi</label>
+          <select id="report-region"
+            class="w-full h-10 px-3 rounded-lg border border-outline-variant text-xs bg-surface-container-lowest focus:ring-1 focus:ring-primary">
+            <option value="1">Way Halim</option>
+            <option value="2">Kedaton</option>
+            <option value="3">Sukarame</option>
+            <option value="4">Tanjung Karang Pusat</option>
+            <option value="5">Teluk Betung Selatan</option>
+            <option value="6">Kemiling</option>
+            <option value="7">Rajabasa</option>
+            <option value="8">Enggal</option>
+          </select>
+        </div>
+
+        <!-- Deskripsi Pengaduan -->
+        <div>
+          <label class="block text-xs font-semibold text-on-surface mb-1">Deskripsi Kondisi Sampah</label>
+          <textarea id="report-desc" rows="3" required
+            placeholder="Contoh: Tumpukan sampah pasar meluber ke bahu jalan, menimbulkan bau menyengat..."
+            class="w-full p-2.5 rounded-lg border border-outline-variant text-xs focus:ring-1 focus:ring-primary"></textarea>
+        </div>
+
+        <!-- Lokasi Alamat & GPS -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-on-surface">Alamat & Titik Koordinat GPS</label>
+            <button type="button" onclick="detectGPSLocation()"
+              class="text-[11px] font-bold text-primary hover:underline flex items-center">
+              <span class="material-symbols-outlined text-[14px] mr-0.5">my_location</span> Deteksi GPS Saya
+            </button>
+          </div>
+          <input type="text" id="report-address" required placeholder="Nama jalan, patokan lokasi..."
+            class="w-full h-10 px-3 rounded-lg border border-outline-variant text-xs mb-2">
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-2 rounded bg-surface-container-low border border-outline-variant/60">
+              <span class="text-on-surface-variant text-[10px]">Latitude (PostGIS)</span>
+              <input type="text" id="report-lat" value="-5.388200"
+                class="w-full font-mono font-bold bg-transparent border-0 p-0 text-xs text-primary">
+            </div>
+            <div class="p-2 rounded bg-surface-container-low border border-outline-variant/60">
+              <span class="text-on-surface-variant text-[10px]">Longitude (PostGIS)</span>
+              <input type="text" id="report-lng" value="105.275800"
+                class="w-full font-mono font-bold bg-transparent border-0 p-0 text-xs text-primary">
+            </div>
+          </div>
+        </div>
+
+        <!-- Foto Bukti -->
+        <div>
+          <label class="block text-xs font-semibold text-on-surface mb-1">Foto Bukti Tumpukan Sampah</label>
+          <div
+            class="border-2 border-dashed border-outline-variant rounded-xl p-4 text-center hover:bg-surface-container-low transition-colors cursor-pointer"
+            onclick="simulateUploadPhoto()">
+            <span class="material-symbols-outlined text-primary text-[32px] mb-1">cloud_upload</span>
+            <p class="text-xs font-semibold text-on-surface">Klik untuk unggah atau ambil foto kamera</p>
+            <p class="text-[10px] text-on-surface-variant mt-0.5">Format JPG/PNG maks. 5MB</p>
+            <div id="photo-preview-name" class="mt-2 text-xs font-mono text-primary font-bold hidden">
+              foto-sampah-way-halim-2026.jpg (Terpilih)
+            </div>
+          </div>
+          <input type="hidden" id="report-photo-url"
+            value="https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&w=800&q=80">
+        </div>
+
+        <!-- Tombol Submit -->
+        <div class="pt-2 flex items-center justify-end space-x-2">
+          <button type="button" onclick="closeModal('modal-create-report')"
+            class="px-4 py-2 rounded-lg border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container">
+            Batal
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-lg bg-primary text-on-primary font-display font-bold text-xs shadow-sm hover:bg-primary-container transition-all active:scale-95">
+            Kirim Pengaduan
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- MODAL: VERIFIKASI & PENUGASAN (ADMIN DLH) -->
+  <!-- ============================================================================ -->
+  <div id="modal-verify"
+    class="fixed inset-0 bg-inverse-surface/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div
+      class="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-md w-full shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+        <h3 class="font-display font-bold text-title-md text-on-surface" id="modal-verify-title">Verifikasi & Penugasan
+          Laporan</h3>
+        <button onclick="closeModal('modal-verify')"
+          class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant/60">
+          <div class="font-mono font-bold text-primary text-sm mb-1" id="verify-ticket-number">#SWM-2026-0005</div>
+          <div class="text-on-surface" id="verify-desc">Sampah dedaunan dan ranting pohon tumbang di taman lingkungan.
+          </div>
+          <div class="text-on-surface-variant mt-1" id="verify-location">Way Halim • Jl. Sultan Agung</div>
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Tugaskan Petugas Armada</label>
+          <select id="verify-officer-select"
+            class="w-full h-10 px-3 rounded-lg border border-outline-variant text-xs bg-surface-container-lowest">
+            <option value="3">Budi Santoso - Dump Truck 04 (Way Halim)</option>
+            <option value="4">Rahmat Hidayat - Tossa 02 (Kedaton)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Instruksi Khusus / Catatan Lapangan</label>
+          <textarea id="verify-notes" rows="2" placeholder="Contoh: Prioritaskan pengangkutan sebelum jam 10 pagi..."
+            class="w-full p-2 rounded-lg border border-outline-variant text-xs"></textarea>
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center justify-end space-x-2">
+        <button onclick="closeModal('modal-verify')"
+          class="px-3.5 py-2 rounded-lg border border-outline-variant text-xs font-semibold">Batal</button>
+        <button onclick="confirmAcceptAndAssign()"
+          class="px-4 py-2 rounded-lg bg-primary text-on-primary font-display font-bold text-xs shadow-sm hover:bg-primary-container">
+          Terima & Tugaskan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- MODAL: TOLAK LAPORAN (WAJIB ALASAN SESUAI PRD FR-07) -->
+  <!-- ============================================================================ -->
+  <div id="modal-reject"
+    class="fixed inset-0 bg-inverse-surface/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div
+      class="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-md w-full shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+        <div class="flex items-center space-x-2 text-error">
+          <span class="material-symbols-outlined text-[24px]">cancel</span>
+          <h3 class="font-display font-bold text-title-md">Tolak Pengaduan Sampah</h3>
+        </div>
+        <button onclick="closeModal('modal-reject')"
+          class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="p-2.5 rounded-lg bg-error-container text-on-error-container text-[11px] leading-relaxed">
+          <span class="font-bold">Ketentuan PRD FR-07:</span> Setiap penolakan laporan wajib mencantumkan alasan
+          spesifik dan terdokumentasi dalam riwayat audit.
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Kategori Alasan Penolakan</label>
+          <select id="reject-reason-category"
+            class="w-full h-10 px-3 rounded-lg border border-outline-variant text-xs bg-surface-container-lowest">
+            <option value="Lokasi berada di area privat terkunci / bukan fasilitas publik">Lokasi berada di area privat
+              / bukan fasilitas publik</option>
+            <option value="Foto laporan tidak jelas / tidak menunjukkan sampah">Foto laporan tidak jelas / tidak
+              menunjukkan sampah</option>
+            <option value="Laporan terindikasi duplikasi dengan tiket sebelumnya">Laporan terindikasi duplikasi dengan
+              tiket sebelumnya</option>
+            <option value="Bukan kewenangan Dinas Lingkungan Hidup">Bukan kewenangan Dinas Lingkungan Hidup</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Penjelasan Rinci untuk Pelapor (Wajib)</label>
+          <textarea id="reject-reason-text" rows="3" required
+            placeholder="Tuliskan keterangan detail agar pelapor memahami alasan penolakan..."
+            class="w-full p-2 rounded-lg border border-outline-variant text-xs"></textarea>
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center justify-end space-x-2">
+        <button onclick="closeModal('modal-reject')"
+          class="px-3.5 py-2 rounded-lg border border-outline-variant text-xs font-semibold">Batal</button>
+        <button onclick="confirmRejectReport()"
+          class="px-4 py-2 rounded-lg bg-error text-on-error font-display font-bold text-xs shadow-sm hover:opacity-90">
+          Konfirmasi Penolakan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- MODAL: UPDATE TUGAS PETUGAS & BUKTI BEFORE / AFTER (PRD FR-06) -->
+  <!-- ============================================================================ -->
+  <div id="modal-officer-update"
+    class="fixed inset-0 bg-inverse-surface/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div
+      class="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-md w-full shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+        <div class="flex items-center space-x-2 text-primary">
+          <span class="material-symbols-outlined text-[24px]">verified_user</span>
+          <h3 class="font-display font-bold text-title-md text-on-surface">Penyelesaian Tugas Lapangan</h3>
+        </div>
+        <button onclick="closeModal('modal-officer-update')"
+          class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="p-2.5 rounded-lg bg-surface-container-low border border-outline-variant/60">
+          <div class="font-mono font-bold text-primary" id="officer-modal-ticket">#SWM-2026-0002</div>
+          <div class="text-on-surface mt-0.5" id="officer-modal-desc">Limbah plastik botol kemasan di saluran air ZA
+            Pagar Alam.</div>
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Status Progres</label>
+          <select id="officer-status-select"
+            class="w-full h-10 px-3 rounded-lg border border-outline-variant text-xs bg-surface-container-lowest font-medium">
+            <option value="Selesai">Selesai (Tuntas Dibersihkan)</option>
+            <option value="Dalam Proses">Dalam Proses (Sedang Ditangani)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Estimasi Berat / Volume Sampah Terangkut</label>
+          <input type="text" id="officer-volume" value="1.5 m³ (0.8 Ton)"
+            class="w-full h-10 px-3 rounded-lg border border-outline-variant text-xs">
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Foto Bukti Setelah Pembersihan (After)</label>
+          <div
+            class="p-3 border-2 border-dashed border-outline-variant rounded-xl text-center cursor-pointer hover:bg-surface-container-low"
+            onclick="simulateOfficerPhoto()">
+            <span class="material-symbols-outlined text-primary text-[24px]">photo_camera</span>
+            <p class="text-xs font-semibold text-on-surface">Unggah foto hasil lokasi bersih</p>
+            <div id="officer-photo-preview" class="text-[11px] font-mono text-primary font-bold mt-1">
+              bukti-bersih-selesai-2026.jpg
+            </div>
+          </div>
+          <input type="hidden" id="officer-photo-url"
+            value="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80">
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Catatan Tambahan Petugas</label>
+          <textarea id="officer-notes" rows="2"
+            placeholder="Contoh: Sampah telah dimuat ke armada dan siap menuju TPA Bakung."
+            class="w-full p-2 rounded-lg border border-outline-variant text-xs"></textarea>
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center justify-end space-x-2">
+        <button onclick="closeModal('modal-officer-update')"
+          class="px-3.5 py-2 rounded-lg border border-outline-variant text-xs font-semibold">Batal</button>
+        <button onclick="confirmOfficerStatusUpdate()"
+          class="px-4 py-2 rounded-lg bg-primary text-on-primary font-display font-bold text-xs shadow-sm hover:bg-primary-container">
+          Simpan Pembaruan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- MODAL: NOTIFIKASI SISTEM IN-APP -->
+  <!-- ============================================================================ -->
+  <div id="modal-notifications"
+    class="fixed inset-0 bg-inverse-surface/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div
+      class="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-md w-full shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+        <div class="flex items-center space-x-2">
+          <span class="material-symbols-outlined text-primary text-[24px]">notifications_active</span>
+          <h3 class="font-display font-bold text-title-md text-on-surface">Notifikasi Sistem SIPAS</h3>
+        </div>
+        <button onclick="closeModal('modal-notifications')"
+          class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div id="notifications-list" class="space-y-3 max-h-80 overflow-y-auto custom-scroll text-xs">
+        <!-- Rendered via JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================================ -->
+  <!-- TOAST FEEDBACK NOTIFICATION CONTAINER -->
+  <!-- ============================================================================ -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- ============================================================================ -->
+  <!-- JAVASCRIPT STATE & APPLICATION ENGINE -->
+  <!-- ============================================================================ -->
+  <script>
+    // In-memory data store initializing from Database Seed Data
+    const appState = {
+      currentRole: 'citizen', // 'citizen', 'officer', 'admin', 'executive'
+      currentUser: {
+        id: 5,
+        name: 'Andi Pratama',
+        role: 'Masyarakat',
+        region: 'Way Halim'
+      },
+      reports: [
+        {
+          id: 1,
+          report_number: 'SWM-2026-0001',
+          reporter_id: 5,
+          reporter_name: 'Andi Pratama',
+          reporter_phone: '081377889900',
+          region_name: 'Way Halim',
+          category_name: 'Sampah Organik',
+          category_id: 1,
+          description: 'Tumpukan sampah organik sayur dan sisa pasar meluber ke badan jalan dekat halte bus Way Halim.',
+          address_text: 'Jl. Ki Maja No. 45, Perumnas Way Halim, Bandar Lampung',
+          latitude: -5.3882,
+          longitude: 105.2758,
+          status: 'Selesai',
+          estimated_volume: '2.5 m³ (1.4 Ton)',
+          photo_url: 'https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&w=800&q=80',
+          evidence_after: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80',
+          assigned_officer_name: 'Budi Santoso (Dump Truck 04)',
+          created_at: '2026-11-08 08:30 WIB',
+          updated_at: '2026-11-09 14:15 WIB',
+          stepper_stage: 5 // Selesai
+        },
+        {
+          id: 2,
+          report_number: 'SWM-2026-0002',
+          reporter_id: 5,
+          reporter_name: 'Andi Pratama',
+          reporter_phone: '081377889900',
+          region_name: 'Kedaton',
+          category_name: 'Sampah Anorganik',
+          category_id: 2,
+          description: 'Limbah plastik botol kemasan dan kardus menumpuk di dekat saluran air jalan ZA Pagar Alam samping kampus.',
+          address_text: 'Jl. ZA Pagar Alam No. 9-11, Kedaton, Bandar Lampung (Dekat UTI)',
+          latitude: -5.3789,
+          longitude: 105.2587,
+          status: 'Dalam Proses',
+          estimated_volume: '1.8 m³',
+          photo_url: 'https://images.unsplash.com/photo-1611284446314-60a58ac0deb9?auto=format&fit=crop&w=800&q=80',
+          assigned_officer_name: 'Rahmat Hidayat (Tossa 02)',
+          created_at: '2026-11-09 10:15 WIB',
+          updated_at: '2026-11-10 09:20 WIB',
+          stepper_stage: 4 // Dalam Penanganan
+        },
+        {
+          id: 3,
+          report_number: 'SWM-2026-0003',
+          reporter_id: 6,
+          reporter_name: 'Siti Nurhaliza',
+          reporter_phone: '081273445566',
+          region_name: 'Sukarame',
+          category_name: 'Puing Konstruksi',
+          category_id: 4,
+          description: 'Puing bekas runtuhan genteng dan kayu sisa renovasi ruko ditinggalkan di trotoar pejalan kaki.',
+          address_text: 'Jl. Endro Suratmin No. 12, Sukarame, Bandar Lampung',
+          latitude: -5.3855,
+          longitude: 105.2921,
+          status: 'Ditugaskan',
+          estimated_volume: '3.2 m³',
+          photo_url: 'https://images.unsplash.com/photo-1595278069441-2cf29f8005a4?auto=format&fit=crop&w=800&q=80',
+          assigned_officer_name: 'Budi Santoso (Dump Truck 04)',
+          created_at: '2026-11-09 16:45 WIB',
+          updated_at: '2026-11-10 08:00 WIB',
+          stepper_stage: 3 // Ditugaskan
+        },
+        {
+          id: 4,
+          report_number: 'SWM-2026-0004',
+          reporter_id: 5,
+          reporter_name: 'Andi Pratama',
+          reporter_phone: '081377889900',
+          region_name: 'Tanjung Karang Pusat',
+          category_name: 'Sampah B3 / Medis',
+          category_id: 3,
+          description: 'Ditemukan pembuangan limbah baterai aki bekas dan botol tiner kimia di sudut gang permukiman.',
+          address_text: 'Jl. Raden Intan Gg. Pelita No. 8, Tanjung Karang Pusat',
+          latitude: -5.4095,
+          longitude: 105.2541,
+          status: 'Diterima',
+          estimated_volume: '0.5 m³',
+          photo_url: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=800&q=80',
+          assigned_officer_name: 'Belum Ditugaskan',
+          created_at: '2026-11-10 07:15 WIB',
+          updated_at: '2026-11-10 08:30 WIB',
+          stepper_stage: 2 // Diterima DLH
+        },
+        {
+          id: 5,
+          report_number: 'SWM-2026-0005',
+          reporter_id: 6,
+          reporter_name: 'Siti Nurhaliza',
+          reporter_phone: '081273445566',
+          region_name: 'Way Halim',
+          category_name: 'Sampah Organik',
+          category_id: 1,
+          description: 'Sampah dedaunan dan ranting pohon tumbang setelah hujan deras belum terangkut di taman lingkungan.',
+          address_text: 'Jl. Sultan Agung Blok D, Way Halim',
+          latitude: -5.3920,
+          longitude: 105.2710,
+          status: 'Menunggu Verifikasi',
+          estimated_volume: '1.2 m³',
+          photo_url: 'https://images.unsplash.com/photo-1503596476-1c12a8ba09a9?auto=format&fit=crop&w=800&q=80',
+          assigned_officer_name: 'Menunggu Tim DLH',
+          created_at: '2026-11-10 08:45 WIB',
+          updated_at: '2026-11-10 08:45 WIB',
+          stepper_stage: 1 // Menunggu Verifikasi
+        },
+        {
+          id: 6,
+          report_number: 'SWM-2026-0006',
+          reporter_id: 5,
+          reporter_name: 'Andi Pratama',
+          reporter_phone: '081377889900',
+          region_name: 'Teluk Betung Selatan',
+          category_name: 'Sampah Anorganik',
+          category_id: 2,
+          description: 'Laporan pembuangan sampah di halaman ruko tertutup pagar gembok.',
+          address_text: 'Jl. Yos Sudarso No. 18, Teluk Betung Selatan',
+          latitude: -5.4380,
+          longitude: 105.2655,
+          status: 'Ditolak',
+          rejection_reason: 'Lokasi berada di area privat terkunci dan bukan fasilitas umum/lingkungan publik.',
+          estimated_volume: '0.4 m³',
+          photo_url: 'https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&w=800&q=80',
+          created_at: '2026-11-07 11:20 WIB',
+          updated_at: '2026-11-07 14:00 WIB',
+          stepper_stage: 0 // Ditolak
+        }
+      ],
+      schedules: [
+        { region: 'Way Halim', time: '06:00 - 09:30 WIB', route: 'Jl. Sultan Agung -> Jl. Ki Maja -> Pasar Way Halim', fleet: 'Dump Truck 04' },
+        { region: 'Kedaton', time: '06:30 - 10:00 WIB', route: 'Jl. ZA Pagar Alam -> Kampus UTI -> Kedaton TPS', fleet: 'Armroll Truck 02' },
+        { region: 'Sukarame', time: '13:00 - 16:30 WIB', route: 'Jl. Ryacudu -> Korpri Raya -> Sukarame Baru', fleet: 'Dump Truck 06' },
+        { region: 'Tanjung Karang', time: '20:00 - 23:30 WIB', route: 'Kawasan Pertokoan Kartini & Bambu Kuning', fleet: 'Armroll Truck 01' }
+      ],
+      wasteBanks: [
+        { name: 'Bank Sampah Sahabat Alam', region: 'Way Halim', price: 'Rp 4.500 / Kg (Botol PET)', contact: '0812-7311-2233' },
+        { name: 'Bank Sampah Hijau Lestari', region: 'Kedaton', price: 'Rp 6.500 / Liter (Jelantah)', contact: '0813-9944-5566' },
+        { name: 'Bank Sampah Berkah Sukarame', region: 'Sukarame', price: 'Rp 2.500 / Kg (Kardus)', contact: '0852-6633-8899' }
+      ],
+      notifications: [
+        { id: 1, title: 'Laporan Selesai Ditangani', message: 'Laporan #SWM-2026-0001 di Way Halim telah selesai ditangani oleh Petugas Budi Santoso.', time: '10 menit lalu', unread: true },
+        { id: 2, title: 'Laporan Sedang Ditangani', message: 'Laporan #SWM-2026-0002 di Kedaton saat ini dalam proses pembersihan.', time: '1 jam lalu', unread: true },
+        { id: 3, title: 'Penugasan Baru Diteruskan', message: 'Laporan #SWM-2026-0003 di Sukarame telah dialokasikan ke armada Dump Truck.', time: '2 jam lalu', unread: false }
+      ]
+    };
+
+    let adminMap = null;
+    let mapMarkers = [];
+    let currentSelectedReportId = null;
+
+    // Inisialisasi Aplikasi Saat Halaman Selesai Dimuat
+    document.addEventListener('DOMContentLoaded', () => {
+      renderCitizenReports();
+      renderSchedules();
+      renderWasteBanks();
+      renderNotifications();
+      initAdminMap();
+    });
+
+    // ==========================================================================
+    // ROLE SWITCHER FUNCTION
+    // ==========================================================================
+    function switchRole(role) {
+      appState.currentRole = role;
+
+      // Update Tab Styles
+      document.querySelectorAll('.role-tab').forEach(tab => {
+        tab.className = "role-tab px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center space-x-1.5 text-on-surface-variant hover:bg-surface-container";
+      });
+
+      const activeTab = document.getElementById(`tab-${role}`);
+      if (activeTab) {
+        activeTab.className = "role-tab px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 bg-surface-container-lowest text-primary shadow-sm border border-outline-variant/60";
+      }
+
+      // Hide all views
+      ['citizen', 'officer', 'admin', 'executive'].forEach(r => {
+        const el = document.getElementById(`view-${r}`);
+        if (el) el.classList.add('hidden');
+      });
+
+      // Show selected view
+      const selectedView = document.getElementById(`view-${role}`);
+      if (selectedView) selectedView.classList.remove('hidden');
+
+      // Update User Header Info
+      const nameEl = document.getElementById('user-display-name');
+      const roleEl = document.getElementById('user-display-role');
+      const avatarEl = document.getElementById('user-avatar-initial');
+
+      if (role === 'citizen') {
+        nameEl.textContent = 'Andi Pratama';
+        roleEl.textContent = 'Masyarakat';
+        avatarEl.textContent = 'A';
+        renderCitizenReports();
+      } else if (role === 'officer') {
+        nameEl.textContent = 'Budi Santoso';
+        roleEl.textContent = 'Petugas Truk 04';
+        avatarEl.textContent = 'B';
+        renderOfficerTasks();
+      } else if (role === 'admin') {
+        nameEl.textContent = 'Hendra Wijaya, S.T.';
+        roleEl.textContent = 'Admin DLH Pemda';
+        avatarEl.textContent = 'H';
+        renderAdminReportsTable();
+        setTimeout(() => { if (adminMap) adminMap.invalidateSize(); }, 200);
+      } else if (role === 'executive') {
+        nameEl.textContent = 'Dr. Ir. Ahmad Fauzi, M.Si';
+        roleEl.textContent = 'Kepala Dinas DLH';
+        avatarEl.textContent = 'F';
+      }
+
+      showToast(`Beralih ke mode tampilan: ${role.toUpperCase()}`, 'info');
+    }
+
+    // Helper: Anti-XSS Sanitizer (SEC-03 FIX)
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ==========================================================================
+    // RENDER: MASYARAKAT (CITIZEN REPORTS & STEPPER)
+    // ==========================================================================
+    function renderCitizenReports() {
+      const container = document.getElementById('citizen-reports-list');
+      if (!container) return;
+
+      const myReports = appState.reports.filter(r => r.reporter_id === 5);
+      document.getElementById('citizen-report-count').textContent = `Menampilkan ${myReports.length} laporan Anda`;
+
+      container.innerHTML = myReports.map(report => {
+        const statusBadge = getStatusBadge(report.status);
+        const stepperHtml = renderStepper(report.status);
+        const safeDesc = escapeHtml(report.description);
+        const safeAddr = escapeHtml(report.address_text);
+        const safeReason = escapeHtml(report.rejection_reason);
+
+        return `
+          <div class="p-4 rounded-xl border border-outline-variant bg-surface-container-low/30 hover:bg-surface-container-low/70 transition-all space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center space-x-2">
+                <span class="font-mono font-bold text-primary text-sm">${escapeHtml(report.report_number)}</span>
+                <span class="text-xs text-on-surface-variant">• ${escapeHtml(report.region_name)}</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-surface-container font-medium text-on-surface-variant">${escapeHtml(report.category_name)}</span>
+              </div>
+              <div>${statusBadge}</div>
+            </div>
+
+            <div class="flex gap-4">
+              <img src="${report.photo_url}" alt="Foto Aduan" class="w-20 h-20 rounded-lg object-cover border border-outline-variant/60 flex-shrink-0 cursor-pointer" onclick="window.open('${report.photo_url}', '_blank')">
+              <div class="text-xs space-y-1">
+                <p class="font-medium text-on-surface leading-relaxed">${safeDesc}</p>
+                <p class="text-on-surface-variant text-[11px] flex items-center">
+                  <span class="material-symbols-outlined text-[14px] mr-1 text-primary">location_on</span>
+                  ${safeAddr}
+                </p>
+                <p class="text-[11px] text-on-surface-variant">Dilaporkan: <span class="font-semibold">${escapeHtml(report.created_at)}</span></p>
+                ${report.rejection_reason ? `<div class="p-2 rounded bg-error-container text-on-error-container text-[11px] font-medium mt-1">Alasan Penolakan: ${safeReason}</div>` : ''}
+              </div>
+            </div>
+
+            <!-- Stepper 5 Tahap Visual Sesuai SKILL.md -->
+            ${stepperHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Helper: Stepper 5 Tahap
+    function renderStepper(status) {
+      if (status === 'Ditolak') {
+        return `
+          <div class="pt-2 border-t border-outline-variant/40 flex items-center text-xs text-error font-semibold">
+            <span class="material-symbols-outlined text-[18px] mr-1">cancel</span>
+            <span>Pengaduan Ditolak oleh Tim Verifikasi DLH</span>
+          </div>
+        `;
+      }
+
+      const stages = [
+        { title: 'Menunggu Verifikasi', icon: 'pending' },
+        { title: 'Diterima DLH', icon: 'check_circle' },
+        { title: 'Ditugaskan', icon: 'local_shipping' },
+        { title: 'Dalam Proses', icon: 'sync' },
+        { title: 'Selesai Tuntas', icon: 'task_alt' }
+      ];
+
+      let activeIndex = 0;
+      if (status === 'Menunggu Verifikasi') activeIndex = 0;
+      else if (status === 'Diterima') activeIndex = 1;
+      else if (status === 'Ditugaskan') activeIndex = 2;
+      else if (status === 'Dalam Proses') activeIndex = 3;
+      else if (status === 'Selesai') activeIndex = 4;
+
+      return `
+        <div class="pt-3 border-t border-outline-variant/40">
+          <div class="flex items-center justify-between text-center relative">
+            <div class="absolute left-0 top-3.5 w-full h-0.5 bg-outline-variant/40 z-0"></div>
+            ${stages.map((stage, idx) => {
+        const isPast = idx < activeIndex;
+        const isCurrent = idx === activeIndex;
+        let circleClass = "w-7 h-7 rounded-full flex items-center justify-center text-xs relative z-10 mx-auto ";
+        let textClass = "text-[10px] mt-1 hidden sm:block ";
+
+        if (isPast) {
+          circleClass += "bg-primary text-on-primary";
+          textClass += "font-semibold text-primary";
+        } else if (isCurrent) {
+          circleClass += "bg-primary text-on-primary ring-4 ring-primary-fixed animate-pulse";
+          textClass += "font-bold text-primary";
+        } else {
+          circleClass += "bg-surface-container text-on-surface-variant opacity-60";
+          textClass += "text-on-surface-variant opacity-60";
+        }
+
+        return `
+                <div class="flex-1">
+                  <div class="${circleClass}">
+                    <span class="material-symbols-outlined text-[14px]">${isPast ? 'check' : stage.icon}</span>
+                  </div>
+                  <div class="${textClass}">${stage.title}</div>
+                </div>
+              `;
+      }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Helper: Semantic Status Badges
+    function getStatusBadge(status) {
+      if (status === 'Menunggu Verifikasi') {
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-600 mr-1.5 animate-pulse"></span>Menunggu Verifikasi</span>`;
+      } else if (status === 'Diterima' || status === 'Ditugaskan') {
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-900 border border-blue-200">${status}</span>`;
+      } else if (status === 'Dalam Proses') {
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim"><span class="w-1.5 h-1.5 rounded-full bg-primary mr-1.5 animate-spin"></span>Dalam Proses</span>`;
+      } else if (status === 'Selesai') {
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200"><span class="material-symbols-outlined text-[14px] mr-1">check</span>Selesai</span>`;
+      } else {
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-error-container text-on-error-container border border-error/30">${status}</span>`;
+      }
+    }
+
+    // ==========================================================================
+    // RENDER: PETUGAS LAPANGAN (OFFICER TASKS)
+    // ==========================================================================
+    function renderOfficerTasks() {
+      const container = document.getElementById('officer-tasks-list');
+      if (!container) return;
+
+      const filterVal = document.getElementById('filter-officer-status')?.value || 'Semua';
+      let tasks = appState.reports.filter(r => r.status !== 'Menunggu Verifikasi' && r.status !== 'Ditolak');
+
+      if (filterVal !== 'Semua') {
+        tasks = tasks.filter(t => t.status === filterVal);
+      }
+
+      document.getElementById('officer-tasks-count').textContent = `${tasks.length} Penugasan Aktif`;
+
+      if (tasks.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-on-surface-variant bg-surface-container-low rounded-xl">Tidak ada tugas pada status ini.</div>`;
+        return;
+      }
+
+      container.innerHTML = tasks.map(task => {
+        const isDone = task.status === 'Selesai';
+        return `
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono font-bold text-primary text-sm">${task.report_number}</span>
+              ${getStatusBadge(task.status)}
+            </div>
+
+            <div class="text-xs space-y-1">
+              <div class="font-semibold text-on-surface">${task.description}</div>
+              <div class="text-on-surface-variant flex items-center">
+                <span class="material-symbols-outlined text-[14px] mr-1 text-primary">location_on</span>
+                ${task.address_text}
+              </div>
+              <div class="text-[11px] text-on-surface-variant">Kategori: <span class="font-bold text-primary">${task.category_name}</span> • Estimasi: ${task.estimated_volume || '1.5 m³'}</div>
+            </div>
+
+            <!-- Preview Foto Aduan -->
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div>
+                <span class="text-[10px] text-on-surface-variant font-medium">Foto Lokasi (Pelapor)</span>
+                <img src="${task.photo_url}" class="w-full h-24 object-cover rounded-lg border border-outline-variant/60 mt-0.5">
+              </div>
+              <div>
+                <span class="text-[10px] text-on-surface-variant font-medium">Foto Bukti Selesai (After)</span>
+                ${task.evidence_after ?
+            `<img src="${task.evidence_after}" class="w-full h-24 object-cover rounded-lg border border-emerald-300 mt-0.5">` :
+            `<div class="w-full h-24 rounded-lg bg-surface-container-low border border-dashed border-outline-variant flex items-center justify-center text-[10px] text-on-surface-variant mt-0.5">Belum diunggah</div>`
+          }
+              </div>
+            </div>
+
+            <!-- Action Buttons Petugas -->
+            <div class="pt-2 flex items-center justify-between border-t border-outline-variant/60 gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=${task.latitude},${task.longitude}" target="_blank" class="inline-flex items-center px-3 py-1.5 rounded-lg border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container">
+                <span class="material-symbols-outlined text-[15px] mr-1 text-primary">navigation</span> Rute GPS
+              </a>
+
+              ${!isDone ? `
+                <button onclick="openOfficerUpdateModal(${task.id})" class="inline-flex items-center px-3.5 py-1.5 rounded-lg bg-primary text-on-primary font-display font-bold text-xs shadow-sm hover:bg-primary-container transition-all active:scale-95">
+                  <span class="material-symbols-outlined text-[15px] mr-1">update</span>
+                  Perbarui Progres & Bukti
+                </button>
+              ` : `
+                <span class="text-xs font-semibold text-emerald-700 flex items-center">
+                  <span class="material-symbols-outlined text-[16px] mr-1">verified</span> Tugas Tuntas
+                </span>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================================================
+    // RENDER: ADMIN TABEL VERIFIKASI (DLH PEMDA)
+    // ==========================================================================
+    function renderAdminReportsTable() {
+      const tbody = document.getElementById('admin-reports-table-body');
+      if (!tbody) return;
+
+      tbody.innerHTML = appState.reports.map(rep => {
+        const isPending = rep.status === 'Menunggu Verifikasi';
+        return `
+          <tr class="hover:bg-surface-container-low/50 transition-colors">
+            <td class="p-3">
+              <div class="font-mono font-bold text-primary">${escapeHtml(rep.report_number)}</div>
+              <div class="text-[10px] text-on-surface-variant">${escapeHtml(rep.created_at)}</div>
+            </td>
+            <td class="p-3">
+              <div class="font-semibold text-on-surface">${escapeHtml(rep.reporter_name)}</div>
+              <div class="text-[11px] text-on-surface-variant truncate max-w-xs">${escapeHtml(rep.address_text)}</div>
+            </td>
+            <td class="p-3">
+              <span class="px-2 py-0.5 rounded bg-surface-container font-medium text-[11px]">${escapeHtml(rep.category_name)}</span>
+            </td>
+            <td class="p-3 max-w-xs">
+              <p class="truncate text-[11px] text-on-surface">${escapeHtml(rep.description)}</p>
+            </td>
+            <td class="p-3">
+              ${getStatusBadge(rep.status)}
+            </td>
+            <td class="p-3 text-right">
+              ${isPending ? `
+                <div class="flex items-center justify-end space-x-1.5">
+                  <button onclick="openVerifyModal(${rep.id})" class="px-2.5 py-1 rounded bg-primary text-on-primary font-semibold text-[11px] hover:bg-primary-container shadow-sm">
+                    Verifikasi
+                  </button>
+                  <button onclick="openRejectModal(${rep.id})" class="px-2 py-1 rounded bg-error-container text-on-error-container font-semibold text-[11px] hover:bg-error hover:text-white transition-colors">
+                    Tolak
+                  </button>
+                </div>
+              ` : `
+                <span class="text-[11px] text-on-surface-variant italic">Terverifikasi</span>
+              `}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Update counters
+      const pendingCount = appState.reports.filter(r => r.status === 'Menunggu Verifikasi').length;
+      const inProgressCount = appState.reports.filter(r => r.status === 'Dalam Proses' || r.status === 'Ditugaskan').length;
+      const completedCount = appState.reports.filter(r => r.status === 'Selesai').length;
+
+      document.getElementById('stat-pending').textContent = pendingCount;
+      document.getElementById('stat-in-progress').textContent = inProgressCount;
+      document.getElementById('stat-completed').textContent = completedCount;
+      document.getElementById('stat-total').textContent = appState.reports.length;
+    }
+
+    // ==========================================================================
+    // LEAFLET SPATIAL MAP INITIALIZATION (POSTGIS WGS84)
+    // ==========================================================================
+    function initAdminMap() {
+      const mapContainer = document.getElementById('map-admin');
+      if (!mapContainer || adminMap) return;
+
+      // Center: Kota Bandar Lampung (-5.397140, 105.266792)
+      adminMap = L.map('map-admin').setView([-5.397140, 105.266792], 13);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors • SIPAS Bandar Lampung'
+      }).addTo(adminMap);
+
+      updateMapMarkers();
+    }
+
+    function updateMapMarkers() {
+      if (!adminMap) return;
+
+      mapMarkers.forEach(m => adminMap.removeLayer(m));
+      mapMarkers = [];
+
+      appState.reports.forEach(report => {
+        let pinColor = '#006948'; // Emerald default
+        if (report.status === 'Menunggu Verifikasi') pinColor = '#f59e0b'; // Amber
+        else if (report.status === 'Ditugaskan' || report.status === 'Diterima') pinColor = '#2563eb'; // Blue
+        else if (report.status === 'Ditolak') pinColor = '#ba1a1a'; // Red
+
+        const customIcon = L.divIcon({
+          className: 'custom-pin',
+          html: `<div style="background-color: ${pinColor}; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; color: white; font-size: 10px; font-weight: bold;"></div>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11]
+        });
+
+        const marker = L.marker([report.latitude, report.longitude], { icon: customIcon }).addTo(adminMap);
+        marker.bindPopup(`
+          <div class="text-xs p-1 space-y-1">
+            <div class="font-mono font-bold text-primary">${report.report_number}</div>
+            <div class="font-semibold text-gray-800">${report.category_name} (${report.region_name})</div>
+            <div class="text-gray-600">${report.address_text}</div>
+            <div class="pt-1 font-bold">${report.status}</div>
+          </div>
+        `);
+        mapMarkers.push(marker);
+      });
+    }
+
+    // ==========================================================================
+    // RENDER: JADWAL & BANK SAMPAH WIDGETS
+    // ==========================================================================
+    function renderSchedules() {
+      const container = document.getElementById('schedules-mini-list');
+      if (!container) return;
+
+      container.innerHTML = appState.schedules.map(item => `
+        <div class="p-2.5 rounded-lg bg-surface-container-low border border-outline-variant/60 text-xs">
+          <div class="flex justify-between items-center mb-0.5">
+            <span class="font-bold text-on-surface">${item.region}</span>
+            <span class="font-mono text-primary font-semibold text-[11px]">${item.time}</span>
+          </div>
+          <div class="text-on-surface-variant text-[11px] truncate">${item.route}</div>
+          <div class="text-[10px] text-primary font-medium mt-1">Armada: ${item.fleet}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderWasteBanks() {
+      const container = document.getElementById('waste-banks-mini-list');
+      if (!container) return;
+
+      container.innerHTML = appState.wasteBanks.map(item => `
+        <div class="p-2.5 rounded-lg bg-surface-container-low border border-outline-variant/60 text-xs">
+          <div class="font-bold text-on-surface">${item.name}</div>
+          <div class="text-on-surface-variant text-[11px]">${item.region} • ${item.price}</div>
+          <div class="text-tertiary text-[10px] font-semibold mt-0.5">Hubungi: ${item.contact}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderNotifications() {
+      const container = document.getElementById('notifications-list');
+      if (!container) return;
+
+      container.innerHTML = appState.notifications.map(n => `
+        <div class="p-3 rounded-lg border border-outline-variant/60 ${n.unread ? 'bg-primary-fixed/20 border-primary-fixed-dim' : 'bg-surface-container-low'}">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-bold text-on-surface">${n.title}</span>
+            <span class="text-[10px] text-on-surface-variant">${n.time}</span>
+          </div>
+          <p class="text-[11px] text-on-surface-variant">${n.message}</p>
+        </div>
+      `).join('');
+    }
+
+    // ==========================================================================
+    // INTERACTION & MODAL HANDLERS
+    // ==========================================================================
+    function openCreateReportModal() {
+      document.getElementById('modal-create-report').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function detectGPSLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            document.getElementById('report-lat').value = pos.coords.latitude.toFixed(6);
+            document.getElementById('report-lng').value = pos.coords.longitude.toFixed(6);
+            document.getElementById('report-address').value = "Jl. ZA Pagar Alam, Gedong Meneng, Rajabasa (Terdeteksi GPS)";
+            showToast("Titik GPS berhasil terdeteksi!", "success");
+          },
+          (err) => {
+            // Default Bandar Lampung Coordinate
+            document.getElementById('report-lat').value = "-5.388200";
+            document.getElementById('report-lng').value = "105.275800";
+            showToast("GPS dialihkan ke koordinat default Way Halim, Bandar Lampung.", "info");
+          }
+        );
+      } else {
+        showToast("Perangkat tidak mendukung GPS otomatis. Silakan gunakan titik peta.", "warning");
+      }
+    }
+
+    function simulateUploadPhoto() {
+      document.getElementById('photo-preview-name').classList.remove('hidden');
+      showToast("Foto berhasil dipilih untuk laporan!", "success");
+    }
+
+    function simulateOfficerPhoto() {
+      showToast("Foto bukti After berhasil diunggah!", "success");
+    }
+
+    function handleCreateReport(e) {
+      e.preventDefault();
+      const desc = document.getElementById('report-desc').value.trim();
+      const addr = document.getElementById('report-address').value.trim();
+      const lat = parseFloat(document.getElementById('report-lat').value);
+      const lng = parseFloat(document.getElementById('report-lng').value);
+
+      // Validasi form ketat sesuai FR-01 & FR-02
+      if (!desc) {
+        showToast("Deskripsi pengaduan wajib diisi!", "error");
+        return;
+      }
+      if (!addr) {
+        showToast("Alamat atau patokan lokasi wajib diisi!", "error");
+        return;
+      }
+      if (isNaN(lat) || isNaN(lng)) {
+        showToast("Koordinat GPS lokasi sampah tidak valid!", "error");
+        return;
+      }
+
+      const catChecked = document.querySelector('input[name="report_category"]:checked');
+      const catVal = catChecked ? parseInt(catChecked.value) : 1;
+      const regionVal = document.getElementById('report-region');
+      const regionName = regionVal ? regionVal.options[regionVal.selectedIndex].text : "Way Halim";
+
+      let catName = 'Sampah Organik';
+      if (catVal === 2) catName = 'Sampah Anorganik';
+      else if (catVal === 3) catName = 'Sampah B3 / Medis';
+      else if (catVal === 4) catName = 'Puing Bangunan';
+
+      const nextNum = appState.reports.length + 1;
+      const ticketNum = `SWM-2026-${String(nextNum).padStart(4, '0')}`;
+
+      const newReport = {
+        id: nextNum,
+        report_number: ticketNum,
+        reporter_id: 5,
+        reporter_name: 'Andi Pratama',
+        reporter_phone: '081377889900',
+        region_name: regionName,
+        category_name: catName,
+        category_id: catVal,
+        description: desc,
+        address_text: addr,
+        latitude: lat,
+        longitude: lng,
+        status: 'Menunggu Verifikasi',
+        estimated_volume: '1.0 m³',
+        photo_url: document.getElementById('report-photo-url').value,
+        created_at: 'Baru saja (10 Nov 2026)',
+        updated_at: 'Baru saja',
+        stepper_stage: 1
+      };
+
+      appState.reports.unshift(newReport);
+      closeModal('modal-create-report');
+      renderCitizenReports();
+      updateMapMarkers();
+      showToast(`Pengaduan ${ticketNum} berhasil dikirim! Menunggu verifikasi DLH.`, 'success');
+    }
+
+    // Modal Verifikasi Admin
+    function openVerifyModal(id) {
+      currentSelectedReportId = id;
+      const rep = appState.reports.find(r => r.id === id);
+      if (!rep) return;
+
+      document.getElementById('verify-ticket-number').textContent = rep.report_number;
+      document.getElementById('verify-desc').textContent = rep.description;
+      document.getElementById('verify-location').textContent = `${rep.region_name} • ${rep.address_text}`;
+      document.getElementById('modal-verify').classList.remove('hidden');
+    }
+
+    function confirmAcceptAndAssign() {
+      const rep = appState.reports.find(r => r.id === currentSelectedReportId);
+      if (!rep) return;
+
+      const officerSelect = document.getElementById('verify-officer-select');
+      const officerText = officerSelect.options[officerSelect.selectedIndex].text;
+
+      rep.status = 'Ditugaskan';
+      rep.assigned_officer_name = officerText;
+      rep.stepper_stage = 3;
+
+      closeModal('modal-verify');
+      renderAdminReportsTable();
+      updateMapMarkers();
+      showToast(`Laporan ${rep.report_number} diterima dan ditugaskan ke ${officerText}!`, 'success');
+    }
+
+    // Modal Tolak Laporan (PRD FR-07)
+    function openRejectModal(id) {
+      currentSelectedReportId = id;
+      document.getElementById('modal-reject').classList.remove('hidden');
+    }
+
+    function confirmRejectReport() {
+      const reasonCategory = document.getElementById('reject-reason-category').value;
+      const reasonText = document.getElementById('reject-reason-text').value.trim();
+
+      if (!reasonText) {
+        alert("Alasan penolakan wajib diisi sesuai ketentuan PRD FR-07!");
+        return;
+      }
+
+      const rep = appState.reports.find(r => r.id === currentSelectedReportId);
+      if (!rep) return;
+
+      rep.status = 'Ditolak';
+      rep.rejection_reason = `${reasonCategory}: ${reasonText}`;
+      rep.stepper_stage = 0;
+
+      closeModal('modal-reject');
+      renderAdminReportsTable();
+      updateMapMarkers();
+      showToast(`Laporan ${rep.report_number} telah ditolak dengan catatan audit.`, 'error');
+    }
+
+    // Modal Update Status Petugas
+    function openOfficerUpdateModal(id) {
+      currentSelectedReportId = id;
+      const rep = appState.reports.find(r => r.id === id);
+      if (!rep) return;
+
+      document.getElementById('officer-modal-ticket').textContent = rep.report_number;
+      document.getElementById('officer-modal-desc').textContent = rep.description;
+      document.getElementById('modal-officer-update').classList.remove('hidden');
+    }
+
+    function confirmOfficerStatusUpdate() {
+      const rep = appState.reports.find(r => r.id === currentSelectedReportId);
+      if (!rep) return;
+
+      const status = document.getElementById('officer-status-select').value;
+      const photoAfter = document.getElementById('officer-photo-url').value;
+      const volume = document.getElementById('officer-volume').value;
+
+      rep.status = status;
+      rep.estimated_volume = volume;
+      if (status === 'Selesai') {
+        rep.evidence_after = photoAfter;
+        rep.stepper_stage = 5;
+      } else {
+        rep.stepper_stage = 4;
+      }
+
+      closeModal('modal-officer-update');
+      renderOfficerTasks();
+      updateMapMarkers();
+      showToast(`Tugas ${rep.report_number} diperbarui menjadi: ${status}!`, 'success');
+    }
+
+    function toggleNotificationModal() {
+      const el = document.getElementById('modal-notifications');
+      el.classList.toggle('hidden');
+    }
+
+    function openUserModal() {
+      showToast(`Pengguna Aktif: ${appState.currentUser.name} (${appState.currentRole.toUpperCase()})`, 'info');
+    }
+
+    function exportReportsCSV() {
+      let csv = "Nomor Tiket,Tanggal,Pelapor,Kecamatan,Kategori,Status,Deskripsi\n";
+      appState.reports.forEach(r => {
+        csv += `"${r.report_number}","${r.created_at}","${r.reporter_name}","${r.region_name}","${r.category_name}","${r.status}","${r.description.replace(/"/g, '""')}"\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_SIPAS_Kota_Bandar_Lampung_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      showToast("Data laporan berhasil diekspor ke CSV!", "success");
+    }
+
+    function downloadExecutiveReport() {
+      showToast("Menyiapkan dokumen ringkasan eksekutif KPI DLH 2026...", "info");
+      setTimeout(() => {
+        showToast("Laporan Evaluasi Eksekutif berhasil diunduh!", "success");
+      }, 1000);
+    }
+
+    // Helper: Toast Notifications
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      let bg = 'bg-surface-container-lowest text-on-surface border-outline-variant';
+      let icon = 'info';
+
+      if (type === 'success') {
+        bg = 'bg-emerald-50 text-emerald-950 border-emerald-300';
+        icon = 'check_circle';
+      } else if (type === 'error') {
+        bg = 'bg-red-50 text-red-950 border-red-300';
+        icon = 'error';
+      }
+
+      toast.className = `p-3 rounded-xl border shadow-xl flex items-center space-x-2 text-xs font-medium transition-all transform duration-300 pointer-events-auto ${bg}`;
+      toast.innerHTML = `
+        <span class="material-symbols-outlined text-[18px]">${icon}</span>
+        <span>${msg}</span>
+      `;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+  </script>
+</body>
+
+</html>

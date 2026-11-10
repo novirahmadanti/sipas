@@ -1,0 +1,32 @@
+[package]
+name = "smart-waste-management-backend"
+version = "1.0.0"
+edition = "2021"
+authors = ["Novi Rahmadanti <23311115@teknokrat.ac.id>", "Dr. Erliyan Redy Susanto, M.Kom"]
+description = "SIPAS (Smart Waste Management System) Backend API built with Rust Axum, Tokio, SQLx & PostgreSQL PostGIS"
+
+[dependencies]
+axum = { version = "0.7.5", features = ["macros", "multipart"] }
+tokio = { version = "1.38", features = ["full"] }
+sqlx = { version = "0.7.4", features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid", "json"] }
+serde = { version = "1.0.203", features = ["derive"] }
+serde_json = "1.0.117"
+chrono = { version = "0.4.38", features = ["serde"] }
+jsonwebtoken = "9.3.0"
+argon2 = { version = "0.5.3", features = ["std"] }
+tower-http = { version = "0.5.2", features = ["cors", "trace", "fs"] }
+tower = { version = "0.4.13" }
+tracing = "0.1.40"
+tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
+utoipa = { version = "4.2.3", features = ["axum_extras", "chrono"] }
+utoipa-swagger-ui = { version = "6.0.0", features = ["axum"] }
+dotenvy = "0.15.7"
+uuid = { version = "1.8.0", features = ["v4", "serde"] }
+rand = "0.8.5"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
